@@ -1,0 +1,1 @@
+{"mcpServers":{"conecta-edu":{"args":["/CAMINHO/ATE/conecta-edu/dist/src/server.js"],"command":"node","env":{"CONECTA_EDU_ALUNO_ID":"a-ana","CONECTA_EDU_ROLE":"aluno"}}}}

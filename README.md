@@ -1,29 +1,115 @@
-# JEST Unit Tests
+# ConectaEdu
 
-## GitHub Actions
+**Hub open source de conectores para escolas e universidades brasileiras
+conectarem seus sistemas à IA — com acesso por papéis e privacidade por
+desenho.**
 
-[![Build and Tests](https://github.com/ugioni/unit-tests-jest/actions/workflows/node.js.yml/badge.svg?branch=master)](https://github.com/ugioni/unit-tests-jest/actions/workflows/node.js.yml)
+> Projeto novo: o ConectaEdu nasceu em dezembro de 2026, quando um
+> repositório pessoal existente foi reaproveitado para ele. Estamos no
+> começo: v0.1 é um ponto de partida funcional, procurando contribuidores
+> e escolas-piloto.
 
-## SonarCloud
+## O problema
 
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=ugioni_unit-tests-jest&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ugioni_unit-tests-jest)
+Em muitas escolas e universidades do Brasil, a informação que o estudante
+precisa está espalhada: nota num portal, prazo num mural, prova num
+e-mail. Coordenação, professores e alunos perdem tempo caçando dados em
+vez de ensinar e aprender — e quem mais sofre é o estudante, que nem
+sempre sabe o que falta entregar ou como está o próprio desempenho.
 
-## Getting Started
+## O que o ConectaEdu faz
 
-In order to execute this project you must follow the steps below:
+O ConectaEdu é um servidor MCP (Model Context Protocol) que conecta o
+sistema que a escola **já usa** a um assistente de IA (Claude). Cada
+pessoa pergunta em linguagem natural e recebe só o que pode ver:
 
-1. Install [Node JS](https://nodejs.org/) (version >= 20.x)
-1. Run `npm install` to install all the project dependencies
-1. Run `npm run test` to execute the entire test suite
-1. Run `npm run coverage` to execute the entire test suite with coverage
+- **Coordenação** — "como estão as turmas do 3º ano?", "quais provas
+  estão marcadas esta semana?", "preciso corrigir uma nota".
+- **Professores** — "quais alunos estão com nota abaixo da média?",
+  "o que falta entregar na minha turma?", "quem faltou esta semana?".
+- **Alunos** — "qual é a minha nota de matemática?", "quando é a próxima
+  prova?", "o que eu ainda preciso entregar?".
 
-All execution artifacts can be found in `./coverage`, if you want to remove these files run `npm run clean`.
+A escola (ou o aplicativo dela) integra o hub uma vez, e cada papel passa
+a ter esse acesso dentro do Claude — numa aba, num menu, do jeito que
+fizer sentido para a instituição.
 
-## Project Structure
-</br>
-<ul>
-    <li>src: source code</li>
-    <li>test: unit test files</li>
-</ul>
+## Privacidade por desenho
 
-## VAR: 369e84405bdedf6567415ddedcc8b8dadcc20dc1(abc123)
+- **O hub não armazena dados de alunos.** Cada consulta passa pelo
+  sistema da instituição na hora; nada fica salvo aqui.
+- **Acesso por papel.** Aluno vê só os próprios dados. Professor vê as
+  turmas que leciona. Correção de nota é só para professor e coordenador
+  — e fica registrada em auditoria.
+- **LGPD em mente.** Minimização de dados, finalidade educacional e
+  auditoria de escritas. Detalhes em `docs/privacidade-lgpd.md`.
+
+## Arquitetura
+
+```
+Claude ◄── MCP (stdio) ──► ConectaEdu (ferramentas + papéis) ──► ProvedorDados da instituição
+```
+
+- `src/server.ts` — servidor MCP.
+- `src/tools.ts` — ferramentas (`listar_turmas`, `consultar_notas`,
+  `consultar_provas`, `consultar_prazos`, `listar_faltas`,
+  `registrar_correcao`).
+- `src/roles.ts` — papéis e matriz de permissões.
+- `src/providers/` — contrato `ProvedorDados` + `MockProvedor` de
+  demonstração (escola fictícia, dados inventados).
+
+Mais detalhes em `docs/arquitetura.md`.
+
+## Começo rápido (demonstração)
+
+```bash
+npm install
+npm run build
+npm test
+
+# como aluno (vê só as próprias notas, provas e prazos)
+CONECTA_EDU_ROLE=aluno npm start
+
+# como professor
+CONECTA_EDU_ROLE=professor npm start
+
+# como coordenação
+CONECTA_EDU_ROLE=coordenador npm start
+```
+
+Para usar no Claude Desktop, veja `examples/claude_desktop_config.json`
+(ajuste o caminho de `dist/src/server.js`).
+
+## Papéis e permissões
+
+| Ferramenta | coordenador | professor | aluno |
+| --- | :---: | :---: | :---: |
+| `listar_turmas` | ✅ | ✅ | ✅ |
+| `consultar_notas` | ✅ | ✅ | ✅ só as dele |
+| `consultar_provas` | ✅ | ✅ | ✅ só a turma dele |
+| `consultar_prazos` | ✅ | ✅ | ✅ só a turma dele |
+| `listar_faltas` | ✅ | ✅ | ✅ só as dele |
+| `registrar_correcao` | ✅ | ✅ | ❌ |
+
+Detalhes em `docs/papeis-e-permissoes.md`. Como plugar o sistema da sua
+escola: `docs/como-conectar.md`.
+
+## Roadmap (honesto)
+
+- **v0.1 (agora)** — servidor MCP funcional, 6 ferramentas, controle de
+  papéis com testes, provedor mock e documentação de integração.
+- **Próximos passos** — provedor de exemplo com API REST, mais
+  ferramentas (frequência, comunicados), testes de integração e uma
+  escola-piloto real.
+- **Queremos** — contribuidores e escolas/universidades interessadas em
+  testar. Veja `CONTRIBUTING.md`.
+
+## Contribuir
+
+Contribuições são bem-vindas — código, documentação, revisão e ideias de
+escolas-piloto. Leia `CONTRIBUTING.md` e abra uma issue ou um pull
+request.
+
+## Licença
+
+MIT — veja `LICENSE`.
